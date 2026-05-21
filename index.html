@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Task Flow App</title>
+
+<style>
+
+body{
+    font-family:Arial,sans-serif;
+    background:#f4f4f4;
+    margin:0;
+    padding:20px;
+}
+
+.container{
+    max-width:1000px;
+    margin:auto;
+}
+
+h1{
+    text-align:center;
+    margin-bottom:20px;
+}
+
+.panel{
+    background:white;
+    padding:20px;
+    border-radius:12px;
+    margin-bottom:20px;
+    box-shadow:0 2px 10px rgba(0,0,0,0.08);
+}
+
+textarea{
+    width:100%;
+    min-height:120px;
+    padding:15px;
+    border-radius:10px;
+    border:1px solid #ccc;
+    font-size:16px;
+    box-sizing:border-box;
+}
+
+select{
+    width:100%;
+    padding:12px;
+    margin-top:15px;
+    border-radius:10px;
+    font-size:16px;
+}
+
+button{
+    padding:12px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    font-size:15px;
+}
+
+.save-btn{
+    width:100%;
+    margin-top:15px;
+    background:#007bff;
+    color:white;
+}
+
+.section{
+    border:2px dashed #ccc;
+    border-radius:10px;
+    padding:15px;
+    margin-bottom:20px;
+    background:#fafafa;
+}
+
+.section-title{
+    font-size:20px;
+    font-weight:bold;
+    margin-bottom:15px;
+}
+
+.task{
+    background:white;
+    border-left:5px solid #007bff;
+    border-radius:8px;
+    padding:12px;
+    margin-bottom:12px;
+}
+
+.hold-task{
+    border-left-color:#dc3545;
+}
+
+.timestamp{
+    font-size:12px;
+    color:gray;
+    margin-top:6px;
+}
+
+.task-buttons{
+    margin-top:10px;
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+}
+
+.make-now-btn{
+    background:orange;
+    color:black;
+}
+
+.interrupt-btn{
+    background:#dc3545;
+    color:white;
+}
+
+.move-next-btn{
+    background:#28a745;
+    color:white;
+}
+
+.done-btn{
+    background:#444;
+    color:white;
+}
+
+.log-entry{
+    background:white;
+    padding:10px;
+    border-radius:8px;
+    margin-bottom:10px;
+    border-left:4px solid #555;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Task Flow Prototype</h1>
+
+<!-- INPUT -->
+
+<div class="panel">
+
+    <h2>Add Task</h2>
+
+    <textarea id="taskInput"
+    placeholder="Tap Android keyboard microphone and speak..."></textarea>
+
+    <select id="taskType">
+
+        <option value="now">
+            Current Task
+        </option>
+
+        <option value="next">
+            Upcoming Task
+        </option>
+
+        <option value="hold">
+            Interrupted / Hold
+        </option>
+
+    </select>
+
+    <button class="save-btn" onclick="saveTask()">
+        Save Task
+    </button>
+
+</div>
+
+<!-- CURRENT -->
+
+<div class="section">
+
+    <div class="section-title">
+        Current Task
+    </div>
+
+    <div id="nowTasks"></div>
+
+</div>
+
+<!-- UPCOMING -->
+
+<div class="section">
+
+    <div class="section-title">
+        Upcoming Tasks
+    </div>
+
+    <div id="nextTasks"></div>
+
+</div>
+
+<!-- HOLD -->
+
+<div class="section">
+
+    <div class="section-title">
+        Interrupted Tasks
+    </div>
+
+    <div id="holdTasks"></div>
+
+</div>
+
+<!-- LOG -->
+
+<div class="section">
+
+    <div class="section-title">
+        Activity Log
+    </div>
+
+    <div id="logArea"></div>
+
+</div>
+
+</div>
+
+<script>
+
+function currentTime(){
+
+    return new Date().toLocaleTimeString([],{
+        hour:'2-digit',
+        minute:'2-digit'
+    });
+
+}
+
+
+// LOG
+
+function addLog(text){
+
+    const logHTML = `
+        <div class="log-entry">
+            ${currentTime()} — ${text}
+        </div>
+    `;
+
+    document.getElementById("logArea").innerHTML =
+        logHTML +
+        document.getElementById("logArea").innerHTML;
+
+}
+
+
+// SAVE TASK
+
+function saveTask(){
+
+    const input =
+        document.getElementById("taskInput");
+
+    const type =
+        document.getElementById("taskType").value;
+
+    const text =
+        input.value.trim();
+
+    if(text === ""){
+        return;
+    }
+
+    if(type === "now"){
+        createNowTask(text);
+    }
+
+    if(type === "next"){
+        createUpcomingTask(text);
+    }
+
+    if(type === "hold"){
+        createHoldTask(text);
+    }
+
+    addLog("Added: " + text);
+
+    input.value = "";
+
+}
+
+
+// CREATE NOW TASK
+
+function createNowTask(text){
+
+    const nowArea =
+        document.getElementById("nowTasks");
+
+    // CHECK IF A CURRENT TASK EXISTS
+
+    const existingTask =
+        nowArea.querySelector(".task");
+
+    // MOVE EXISTING TASK TO HOLD
+
+    if(existingTask){
+
+        const existingText =
+            existingTask.querySelector(".task-text").innerText;
+
+        createHoldTask(existingText);
+
+        addLog("Auto-interrupted: " + existingText);
+    }
+
+    const html = `
+        <div class="task">
+
+            <div class="task-text">
+                ${text}
+            </div>
+
+            <div class="timestamp">
+                ${currentTime()}
+            </div>
+
+            <div class="task-buttons">
+
+                <button class="interrupt-btn"
+                onclick="interruptTask(this)">
+                    INTERRUPTED
+                </button>
+
+                <button class="done-btn"
+                onclick="completeTask(this)">
+                    DONE
+                </button>
+
+            </div>
+
+        </div>
+    `;
+
+    nowArea.innerHTML = html;
+
+    saveState();
+}
+
+
+// CREATE UPCOMING TASK
+
+function createUpcomingTask(text){
+
+    const html = `
+        <div class="task">
+
+            <div class="task-text">
+                ${text}
+            </div>
+
+            <div class="timestamp">
+                ${currentTime()}
+            </div>
+
+            <div class="task-buttons">
+
+                <button class="make-now-btn"
+                onclick="makeNow(this)">
+                    MAKE NOW
+                </button>
+
+            </div>
+
+        </div>
+    `;
+
+    document.getElementById("nextTasks").innerHTML += html;
+
+}
+
+
+// CREATE HOLD TASK
+
+function createHoldTask(text){
+
+    const html = `
+        <div class="task hold-task">
+
+            <div class="task-text">
+                ${text}
+            </div>
+
+            <div class="timestamp">
+                ${currentTime()}
+            </div>
+
+            <div class="task-buttons">
+
+                <button class="make-now-btn"
+                onclick="moveInterruptedToNow(this)">
+                    MOVE TO NOW
+                </button>
+
+                <button class="move-next-btn"
+                onclick="moveInterruptedToNext(this)">
+                    MOVE TO NEXT
+                </button>
+
+            </div>
+
+        </div>
+    `;
+
+    document.getElementById("holdTasks").innerHTML += html;
+
+}
+
+
+// UPCOMING -> NOW
+
+function makeNow(button){
+
+    const task =
+        button.closest(".task");
+
+    const text =
+        task.querySelector(".task-text").innerText;
+
+    createNowTask(text);
+
+    task.remove();
+
+    addLog("Moved to NOW: " + text);
+
+}
+
+
+// NOW -> INTERRUPTED
+
+function interruptTask(button){
+
+    const task =
+        button.closest(".task");
+
+    const text =
+        task.querySelector(".task-text").innerText;
+
+    createHoldTask(text);
+
+    document.getElementById("nowTasks").innerHTML = "";
+
+    addLog("Interrupted: " + text);
+
+}
+
+
+// NOW -> DONE
+
+function completeTask(button){
+
+    const task =
+        button.closest(".task");
+
+    const text =
+        task.querySelector(".task-text").innerText;
+
+    document.getElementById("nowTasks").innerHTML = "";
+
+    addLog("Completed: " + text);
+
+}
+
+
+// INTERRUPTED -> NOW
+
+function moveInterruptedToNow(button){
+
+    const task =
+        button.closest(".task");
+
+    const text =
+        task.querySelector(".task-text").innerText;
+
+    createNowTask(text);
+
+    task.remove();
+
+    addLog("Resumed task: " + text);
+
+}
+
+
+// INTERRUPTED -> NEXT
+
+function moveInterruptedToNext(button){
+
+    const task =
+        button.closest(".task");
+
+    const text =
+        task.querySelector(".task-text").innerText;
+
+    createUpcomingTask(text);
+
+    task.remove();
+
+    addLog("Moved interrupted task to NEXT: " + text);
+
+}
+
+</script>
+
+<script src="storage.js"></script>
+
+
+
+</body>
+
+</html>
